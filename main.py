@@ -1,7 +1,10 @@
-import sqlite3
 from prep import copy_chat_db, make_name_table
 from crunch import run
+
 import os
+import sqlite3
+import sys
+import datetime as dt
 
 DESTINATION_DIR = "results"
 
@@ -21,3 +24,6 @@ if __name__ == "__main__":
     con.close()
     if os.path.exists("chat.db"):
         os.remove("chat.db")
+
+    if len(sys.argv) > 1 and sys.argv[1] == '--timestamp':
+        print(str(dt.datetime.now())[:-7].replace(' ', ' at '))
