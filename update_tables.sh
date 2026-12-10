@@ -12,9 +12,10 @@ fi
 # actually run the processing file
 now=$(python3 main.py --timestamp)
 rm chat.*
-echo $now
+today=${now:0:10}
 git pull
 git add ./results/
-message="Refreshed and pushed on $now"
+# message="Refreshed and pushed on $now"
+message="The auto update for $today"
 git commit -v -m "$message"
 git push
