@@ -1,3 +1,4 @@
+#!/bin/bash
 # copy over my chat.db file
 find . -name "chat.db" -delete
 cp ~/Library/Messages/chat.db chat.db
@@ -10,12 +11,10 @@ fi
 
 # actually run the processing file
 now=$(python3 main.py --timestamp)
-rm chat.db
+rm chat.*
 echo $now
 git pull
 git add ./results/
 message="Refreshed and pushed on $now"
 git commit -v -m "$message"
 git push
-
-echo "It ran! On $message" > temp.txt
