@@ -16,16 +16,20 @@ if __name__ == "__main__":
 
     possibles = cur.execute(f"""
         SELECT
-            chat. "ROWID" as chat_id,
-            chat.display_name
+            "ROWID" as chat_id,
+            display_name,
+            chat_identifier
         FROM
             chat
         WHERE
             chat.display_name LIKE "{sys.argv[1]}"
+            OR chat.chat_identifier LIKE "{sys.argv[1]}"
     """).fetchall()
 
     assert len(possibles) == 1, ("More than one" if len(possibles) else "No") + \
         f" chat named {sys.argv[1]} was found. Sorry."
+
+    print(f'chat id: "{possibles[0]["chat_identifier"]}"')
 
     numbers = cur.execute(f"""
         SELECT
@@ -37,6 +41,7 @@ if __name__ == "__main__":
             JOIN handle ON chat_handle_join.handle_id = handle. "ROWID"
         WHERE
             chat.display_name LIKE "{sys.argv[1]}"
+            OR chat.chat_identifier LIKE "{sys.argv[1]}"
         ORDER BY
             handle_id ASC
     """).fetchall()

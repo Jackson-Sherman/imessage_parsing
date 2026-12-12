@@ -18,11 +18,11 @@ now=$(python3 main.py --timestamp)
 rm chat.*
 echo "The time now is $now"
 today=${now:0:10}
-message="Auto update for $today"
+message="Auto update for $now"
 
 # all of the git
-# git pull
-# git add ./results/
-# git commit -v -m "$message"
-# git push
+git pull
+git add ./results/
+git commit -v -m "$message"
+git push
 cd $current_dir
