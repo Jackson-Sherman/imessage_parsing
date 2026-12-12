@@ -21,7 +21,8 @@ if __name__ == "__main__":
         (290, 'Cooper' ),
         (294, 'Lauren' ),
         (327, 'Leo'    ),
-        (328, 'Hannah' )
+        (328, 'Hannah' ),
+        (342, 'Seth'   )
     ))
     con.commit()
 
@@ -30,4 +31,4 @@ if __name__ == "__main__":
     con.close()
 
     if len(sys.argv) > 1 and sys.argv[1] == '--timestamp':
-        print(str(dt.datetime.now())[:-7].replace(' ', ' at '))
+        print(str(dt.datetime.now())[:-7])

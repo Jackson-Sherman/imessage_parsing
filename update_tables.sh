@@ -1,4 +1,8 @@
 #!/bin/bash
+
+current_dir=$(pwd)
+cd ~/Scripts/imessage_parsing
+
 # copy over my chat.db file
 find . -name "chat.db" -delete
 cp ~/Library/Messages/chat.db chat.db
@@ -12,10 +16,13 @@ fi
 # actually run the processing file
 now=$(python3 main.py --timestamp)
 rm chat.*
+echo "The time now is $now"
 today=${now:0:10}
-git pull
-git add ./results/
-# message="Refreshed and pushed on $now"
-message="The auto update for $today"
-git commit -v -m "$message"
-git push
+message="Auto update for $today"
+
+# all of the git
+# git pull
+# git add ./results/
+# git commit -v -m "$message"
+# git push
+cd $current_dir

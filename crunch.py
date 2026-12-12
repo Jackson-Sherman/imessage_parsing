@@ -7,10 +7,10 @@ def run(con, cur, output_dir="."):
     assert isinstance(con, sqlite3.Connection) and \
         isinstance(cur, sqlite3.Cursor)
     
-    # CHATID = "chat397282649784892495"
     DAY0 = dt.date(2026, 7, 15)
+    TIME_BEFORE_KRILLION = 805700000000000000
     KRPATT = re.compile(".*Krillion #(\d+) 🦐\n(\d+)\n\n([⬛🫧🤡🐟🦑🏮🌟]{7}).*")
-    NAMES = ("Cooper", "Hannah", "Jackson", "Jordan", "Lauren", "Leo", "Michael", "Sal")
+    NAMES = ("Cooper", "Hannah", "Jackson", "Jordan", "Lauren", "Leo", "Michael", "Sal", "Seth")
     MONTH_TO_NUMBER = {
         "January": 1,
         "February": 2,
@@ -95,7 +95,7 @@ def run(con, cur, output_dir="."):
                 for key in sorted(spreadsheet.keys()):
                     writer.writerow(spreadsheet[key])
 
-    rows = cur.execute("""
+    rows = cur.execute(f"""
         SELECT
             datetime (message.date / 1000000000 + strftime ("%s", "2001-01-01"), "unixepoch", "localtime") AS message_date,
             message.text,
@@ -106,7 +106,8 @@ def run(con, cur, output_dir="."):
             JOIN message ON chat_message_join.message_id = message. "ROWID"
             JOIN name ON message.handle_id = name.handle_id
         WHERE
-            chat.chat_identifier LIKE "chat%"
+            message.date > {TIME_BEFORE_KRILLION}
+            AND chat.chat_identifier LIKE "chat%"
             AND NOT (message.text LIKE "%“%”")
             AND (
                 (message.text LIKE "%www.maptap.gg %\nFinal score: %")
