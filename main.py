@@ -1,10 +1,12 @@
 from crunch import run
 
+import datetime as dt
+import json
 import sqlite3
 import sys
-import datetime as dt
 
-DESTINATION_DIR = "results"
+with open("variables.json", 'r') as file:
+    VARIABLES = json.load(file)
 
 def add_names(chatcon, chatcur):
     assert isinstance(chatcon, sqlite3.Connection) and isinstance(chatcur, sqlite3.Cursor)
@@ -18,13 +20,13 @@ def add_names(chatcon, chatcur):
     chatcur.executemany("INSERT INTO contact VALUES(?, ?)", contacts)
 
     chatcur.execute("ALTER TABLE handle ADD COLUMN name TEXT")
-    chatcur.execute('DELETE FROM handle WHERE id="YOUR_PHONE_NUMBER"')
-    chatcur.execute("""
+    chatcur.execute(f'DELETE FROM handle WHERE id="{VARIABLES["my_phone_number"]}"')
+    chatcur.execute(f"""
     INSERT
         INTO handle
         (ROWID, id, country, service, uncanonicalized_id, person_centric_id)
         VALUES
-        (0, "YOUR_PHONE_NUMBER", "US", "iMessage", NULL, NULL)
+        (0, "{VARIABLES["my_phone_number"]}", "US", "iMessage", NULL, NULL)
     """)
     chatcur.execute("""
     UPDATE handle
@@ -33,7 +35,12 @@ def add_names(chatcon, chatcur):
       WHERE handle.id = c.tel;
     """)
 
-    print(list(chatcur.execute('SELECT ROWID, id, name FROM handle h WHERE id="YOUR_PHONE_NUMBER"').fetchone()))
+    chatcur.execute("""
+    INSERT INTO chat_handle_join
+    SELECT c.ROWID, 0
+    FROM chat c
+    ORDER BY c.ROWID ASC
+    """)
     
     chatcur.execute("DROP TABLE contact")
     chatcon.commit()
@@ -47,22 +54,7 @@ if __name__ == "__main__":
 
     add_names(con, cur)
 
-    # cur.execute("DROP TABLE IF EXISTS name")
-    # cur.execute("CREATE TABLE name(handle_id INTEGER, id TEXT)")
-    # cur.executemany("INSERT INTO name VALUES(?, ?)", (
-    #     (  0, 'Jackson'),
-    #     ( 73, 'Sal'    ),
-    #     (284, 'Michael'),
-    #     (285, 'Jordan' ),
-    #     (290, 'Cooper' ),
-    #     (294, 'Lauren' ),
-    #     (327, 'Leo'    ),
-    #     (328, 'Hannah' ),
-    #     (342, 'Seth'   )
-    # ))
-    # con.commit()
-
-    # run(con, cur, DESTINATION_DIR)
+    run(cur, VARIABLES["our_groupchat_display_name"], "results")
 
     con.close()
 

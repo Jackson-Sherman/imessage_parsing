@@ -1,4 +1,5 @@
 import sqlite3
+import json
 
 def generate(fp):
     def get_data(file):
@@ -38,9 +39,16 @@ def save(rows, fp):
     con = sqlite3.connect(fp)
     cur = con.cursor()
 
+    file = open("my_contact.json", 'r')
+    variables = json.load(file)
+    file.close()
+
     cur.execute("DROP TABLE IF EXISTS contact")
     cur.execute("CREATE TABLE contact(name TEXT, tel TEXT UNIQUE)")
-    cur.execute('INSERT INTO contact VALUES("Jackson", "YOUR_PHONE_NUMBER")')
+    cur.execute(f"""
+    INSERT INTO contact
+    VALUES("{variables["my_first_name"]}", "{variables["my_phone_number"]}")
+    """)
     cur.executemany("INSERT INTO contact VALUES(?, ?)", rows)
 
     con.commit()
@@ -48,9 +56,4 @@ def save(rows, fp):
 
 if __name__ == "__main__":
     obj = generate("contacts/contacts.vcf")
-
-    for i in range(1,len(obj)):
-        for j in range(i):
-            if obj[i][1] == obj[j][1]:
-                print(obj[i][1], obj[i][0], obj[j][0])
     save(obj, "contact.db")

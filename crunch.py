@@ -3,14 +3,76 @@ import datetime as dt
 import re
 import csv
 
-def run(con, cur, output_dir="."):
-    assert isinstance(con, sqlite3.Connection) and \
-        isinstance(cur, sqlite3.Cursor)
+def get_chat_id(cur, chat_name):
+    assert isinstance(cur, sqlite3.Cursor)
+
+    possibilities = cur.execute(f"""
+        SELECT chat_identifier FROM chat
+        WHERE chat.display_name LIKE "{chat_name}"
+    """).fetchall()
+
+    err_message = f"You have {len(possibilities)} chats with the name {chat_name}. Must be one."
+    assert len(possibilities) == 1, err_message
+
+    return possibilities[0]['chat_identifier']
+
+def get_names_from_chat_id(cur, chat_id):
+    assert isinstance(cur, sqlite3.Cursor)
+
+    LABEL = "name"
+    handles = cur.execute(f"""
+        SELECT
+            handle.name AS {LABEL}
+        FROM
+            chat
+            JOIN chat_handle_join ON chat. "ROWID" = chat_handle_join.chat_id
+            JOIN handle ON chat_handle_join.handle_id = handle. "ROWID"
+        WHERE
+            chat.chat_identifier = "{chat_id}"
+        ORDER BY
+            {LABEL} ASC
+    """).fetchall()
+
+    return tuple([h[LABEL] for h in handles])
+
+def get_handles_from_chat_id(cur, chat_id):
+    assert isinstance(cur, sqlite3.Cursor)
+
+    LABEL = "handle_id"
+    handles = cur.execute(f"""
+        SELECT
+            handle.ROWID AS {LABEL}
+        FROM
+            chat
+            JOIN chat_handle_join ON chat. "ROWID" = chat_handle_join.chat_id
+            JOIN handle ON chat_handle_join.handle_id = handle. "ROWID"
+        WHERE
+            chat.chat_identifier = "{chat_id}"
+        ORDER BY
+            {LABEL} ASC
+    """).fetchall()
+
+    return tuple([h[LABEL] for h in handles])
+
+def get_names_from_handles(cur, handles):
+    assert isinstance(cur, sqlite3.Cursor)
+
+    names = [cur.execute(f"""
+        SELECT name FROM handle
+        WHERE handle.ROWID = {h}
+    """).fetchone()['name'] for h in handles]
+
+    return tuple(sorted(names))
+
+
+def run(cur, chat_display_name, output_dir="."):
+    assert isinstance(cur, sqlite3.Cursor)
     
     DAY0 = dt.date(2026, 7, 15)
     TIME_BEFORE_KRILLION = 805700000000000000
     KRPATT = re.compile(".*Krillion #(\d+) 🦐\n(\d+)\n\n([⬛🫧🤡🐟🦑🏮🌟]{7}).*")
-    NAMES = ("Cooper", "Hannah", "Jackson", "Jordan", "Lauren", "Leo", "Michael", "Sal", "Seth")
+    CHAT_ID = get_chat_id(cur, chat_display_name)
+    NAMES = get_names_from_chat_id(cur, CHAT_ID)
     MONTH_TO_NUMBER = {
         "January": 1,
         "February": 2,
@@ -34,7 +96,7 @@ def run(con, cur, output_dir="."):
 
     class Krillion:
         def __init__(self, row, km=None):
-            self.name = row['id']
+            self.name = row['name']
             mat = km if isinstance(km, re.Match) else KRPATT.search(row['text'])
 
             self.date = DAY0 + dt.timedelta(days=int(mat.group(1)))
@@ -43,7 +105,7 @@ def run(con, cur, output_dir="."):
 
     class MapTap:
         def __init__(self, row):
-            self.name = row['id']
+            self.name = row['name']
             mat = MTPATT.search(row['text'])
 
             msg_date = dt.date(
@@ -99,12 +161,12 @@ def run(con, cur, output_dir="."):
         SELECT
             datetime (message.date / 1000000000 + strftime ("%s", "2001-01-01"), "unixepoch", "localtime") AS message_date,
             message.text,
-            name.id
+            handle.name
         FROM
             chat
-            JOIN chat_message_join ON chat. "ROWID" = chat_message_join.chat_id
-            JOIN message ON chat_message_join.message_id = message. "ROWID"
-            JOIN name ON message.handle_id = name.handle_id
+            JOIN chat_message_join ON chat.ROWID = chat_message_join.chat_id
+            JOIN message ON chat_message_join.message_id = message.ROWID
+            JOIN handle ON message.handle_id = handle.ROWID
         WHERE
             message.date > {TIME_BEFORE_KRILLION}
             AND chat.chat_identifier LIKE "chat%"
@@ -112,6 +174,16 @@ def run(con, cur, output_dir="."):
             AND (
                 (message.text LIKE "%www.maptap.gg %\nFinal score: %")
                 OR (message.text LIKE "%Krillion #%")
+            )
+            AND handle.ROWID IN (
+                SELECT
+                    handle.ROWID
+                FROM
+                    chat
+                    JOIN chat_handle_join ON chat.ROWID = chat_handle_join.chat_id
+                    JOIN handle ON chat_handle_join.handle_id = handle.ROWID
+                WHERE
+                    chat.chat_identifier = "{CHAT_ID}"
             )
         ORDER BY
             message_date ASC;
