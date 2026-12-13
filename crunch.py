@@ -2,6 +2,7 @@ import sqlite3
 import datetime as dt
 import re
 import csv
+import json
 
 def get_chat_id(cur, chat_name):
     assert isinstance(cur, sqlite3.Cursor)
@@ -64,13 +65,41 @@ def get_names_from_handles(cur, handles):
 
     return tuple(sorted(names))
 
+def blob_to_text(blob):
+    assert isinstance(blob, bytes) and b"NSString" in blob
+    content = blob.split(b"NSString", 1)[1][5:]
+    
+    if content[0] == 0x81:  # 2-byte length
+        length = int.from_bytes(content[1:3], "little")
+        decoded = content[3:3 + length].decode("utf-8", errors="replace")
+    else:
+        length = content[0]
+        decoded = content[1:1 + length].decode("utf-8", errors="replace")
+    return decoded
+
+    # if not blob or b"NSString" not in blob:
+    #     return None
+
+    # after = blob.split(b"NSString", 1)[1][5:]
+    # start = 3 if after[0] == 0x81 else (5 if after[0] == 0x82 else 1)
+    # payload = after[start:]
+
+    # # Stop at the typedstream attribute dictionary marker (\x86\x84 or \x86\x92)
+    # raw_text = re.split(b"\x86[\x84\x92]", payload, maxsplit=1)[0]
+    # return raw_text.decode("utf-8", errors="replace")
+
+    # after = blob.split(b"NSString", 1)[1][5:]
+    # start = 3 if after[0] == 0x81 else (5 if after[0] == 0x82 else 1)
+    # # Slice up to the attribute dictionary marker instead of trusting UTF-16 length
+    # raw = after[start:].split(b"\x86\x84", 1)[0]
+    # return raw.rstrip(b"\x00\x01\x02").decode("utf-8", errors="replace")
 
 def run(cur, chat_display_name, output_dir="."):
     assert isinstance(cur, sqlite3.Cursor)
     
     DAY0 = dt.date(2026, 7, 15)
     TIME_BEFORE_KRILLION = 805700000000000000
-    KRPATT = re.compile(".*Krillion #(\d+) 🦐\n(\d+)\n\n([⬛🫧🤡🐟🦑🏮🌟]{7}).*")
+    KRPATT = re.compile("^.*Krillion #(\d+) 🦐\n(\d+)\n\n([⬛🫧🤡🐟🦑🏮🌟]{7}).*(?<!”)$")
     CHAT_ID = get_chat_id(cur, chat_display_name)
     NAMES = get_names_from_chat_id(cur, CHAT_ID)
     MONTH_TO_NUMBER = {
@@ -88,9 +117,9 @@ def run(cur, chat_display_name, output_dir="."):
         "December": 12
     }
     MTLINES = (
-        ".*www.maptap.gg ([A-Z][a-z]+) ([1-3]?\d)",
+        "^.*www.maptap.gg ([A-Z][a-z]+) ([1-3]?\d)",
         " ".join(["(1?\d{1,2})."] * 5),
-        "Final score: (\d{1,4}).*"
+        "Final score: (\d{1,4}).*(?<!”)$"
     )
     MTPATT = re.compile("\n".join(MTLINES))
 
@@ -104,9 +133,9 @@ def run(cur, chat_display_name, output_dir="."):
             self.breakdown = mat.group(3)
 
     class MapTap:
-        def __init__(self, row):
+        def __init__(self, row, mtm=None):
             self.name = row['name']
-            mat = MTPATT.search(row['text'])
+            mat = mtm if isinstance(mtm, re.Match) else MTPATT.search(row['text'])
 
             msg_date = dt.date(
                 int(row['message_date'][0:4]),
@@ -157,11 +186,13 @@ def run(cur, chat_display_name, output_dir="."):
                 for key in sorted(spreadsheet.keys()):
                     writer.writerow(spreadsheet[key])
 
-    rows = cur.execute(f"""
+    rows = [dict(row) for row in cur.execute(f"""
         SELECT
             datetime (message.date / 1000000000 + strftime ("%s", "2001-01-01"), "unixepoch", "localtime") AS message_date,
-            message.text,
-            handle.name
+            message.text AS text,
+            message.attributedBody AS blob,
+            handle.name AS name,
+            message.ROWID as ROWID
         FROM
             chat
             JOIN chat_message_join ON chat.ROWID = chat_message_join.chat_id
@@ -170,11 +201,6 @@ def run(cur, chat_display_name, output_dir="."):
         WHERE
             message.date > {TIME_BEFORE_KRILLION}
             AND chat.chat_identifier LIKE "chat%"
-            AND NOT (message.text LIKE "%“%”")
-            AND (
-                (message.text LIKE "%www.maptap.gg %\nFinal score: %")
-                OR (message.text LIKE "%Krillion #%")
-            )
             AND handle.ROWID IN (
                 SELECT
                     handle.ROWID
@@ -185,16 +211,27 @@ def run(cur, chat_display_name, output_dir="."):
                 WHERE
                     chat.chat_identifier = "{CHAT_ID}"
             )
+            AND (
+                (text IS NULL AND blob IS NOT NULL)
+                OR (text LIKE "%www.maptap.gg %\nFinal score: %")
+                OR (text LIKE "%Krillion #%")
+            )
         ORDER BY
-            message_date ASC;
-    """).fetchall()
+            message.date ASC
+    """).fetchall()]
 
     krillions = ()
     maptaps = ()
     for row in rows:
+        if row['text'] is None and row['blob'] is not None:
+            row['text'] = blob_to_text(row['blob'])
+            # print(json.dumps({k: v for k,v in row.items() if k != "blob"}, ensure_ascii=False, indent=4))
+        if 'blob' in row:
+            del row['blob']
         km = KRPATT.search(row['text'])
+        mtm = MTPATT.search(row['text'])
         if km is not None: krillions += (Krillion(row, km),)
-        else: maptaps += (MapTap(row),)
+        elif mtm is not None: maptaps += (MapTap(row, mtm),)
 
     to_csv(krillions, "krillion.csv")
     to_csv(maptaps, "maptap.csv")

@@ -1,10 +1,10 @@
 import sqlite3
 import json
+import sys
 
 def generate(fp):
     def get_data(file):
         card = {}
-        k = 0
         line = file.readline()
         while line != "END:VCARD\n":
             if line[:2] == 'N:':
@@ -39,7 +39,7 @@ def save(rows, fp):
     con = sqlite3.connect(fp)
     cur = con.cursor()
 
-    file = open("my_contact.json", 'r')
+    file = open("variables.json", 'r')
     variables = json.load(file)
     file.close()
 
@@ -55,5 +55,7 @@ def save(rows, fp):
     con.close()
 
 if __name__ == "__main__":
-    obj = generate("contacts/contacts.vcf")
+    assert len(sys.argv) > 1 and sys.argv[1][-4:] == ".vcf", sys.argv
+    obj = generate(sys.argv[1])
+    print(f"  {len(obj)} contact{'' if len(obj) == 1 else 's'} loaded")
     save(obj, "contact.db")
