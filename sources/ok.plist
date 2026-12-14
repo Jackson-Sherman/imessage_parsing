@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+    <dict>
+        <key>Label</key>
+        <string>score_refresh</string>
+        <key>Program</key>
+        <string>/Users/jacksonsherman/Scripts/imessage_parsing/refresh.sh</string>
+        <key>StartCalendarInterval</key>
+        <dict>
+            <key>Hour</key>
+            <integer>23</integer>
+            <key>Minute</key>
+            <integer>59</integer>
+        </dict>
+        <key>StandardOutPath</key>
+        <string>/Users/jacksonsherman/Scripts/imessage_parsing/launchd_logs/launchd_out.log</string>
+        <key>StandardErrorPath</key>
+        <string>/Users/jacksonsherman/Scripts/imessage_parsing/launchd_logs/launchd_err.log</string>
+    </dict>
+</plist>

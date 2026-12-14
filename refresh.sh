@@ -20,7 +20,7 @@ now=$(python3 sources/refresh.py --timestamp)
 rm chat.*
 echo "The time now is $now"
 today=${now:0:10}
-message="Manual update for $now"
+message="Auto update at $now"
 
 # all of the git
 if [[ $# -eq 0 || ($1 != "--nogit" && $1 != "-n") ]]; then

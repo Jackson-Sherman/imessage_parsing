@@ -25,5 +25,14 @@ fi
 
 rm $vcardfp
 
+placeholder='<!--pwd-->'
+plistfp="$HOME/Library/LaunchAgents/com.mine.scores.plist"
+
+sed "s~$placeholder~$(pwd)~g" sources/com.example.scores.plist > $plistfp
+
+domain="gui/$(id -u)"
+launchctl bootout "$domain" "$plistfp" 2>/dev/null || true
+launchctl bootstrap "$domain" "$plistfp"
+
 echo "  done"
 echo
