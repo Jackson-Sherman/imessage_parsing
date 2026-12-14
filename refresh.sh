@@ -5,9 +5,16 @@
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
+# if you forgot to run ./initialize.sh first, we will do it now
+sfp="sources/contact.db"
+if [[ ! -f $sfp || $(stat -f "%z" $sfp) -eq 0 ]]; then
+    echo " Initializing!"
+    ./initialize.sh
+fi
+
 # copy over my chat.db file
-find . -name "chat.db" -delete
-sqlite3 ~/Library/Messages/chat.db ".backup chat.db"
+[[ -f chat.db ]] && rm chat.db
+sqlite3 $HOME/Library/Messages/chat.db ".backup chat.db"
 
 # make the results directiory if it doesn't already exist
 isthere=$(find . -name results)
