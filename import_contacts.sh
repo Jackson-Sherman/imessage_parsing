@@ -7,22 +7,23 @@
 # 
 # Run only in Terminal, or alter your Contacts permissions
 
-current_dir=$(pwd)
-cd ~/Scripts/imessage_parsing
+cd "$(dirname "${BASH_SOURCE[0]}")"
 
-contact_vcard_fp="contacts.vcf"
+vcardfp="contacts.vcf"
 
 echo
 echo "  Importing vCards file from Contacts and creating contact.db"
 echo "  Please be patient, this can take up to 10 seconds"
 
-swift create_vcards.swift > $contact_vcard_fp
+swift sources/create_vcards.swift > $vcardfp
 
-python3 contacts/processing.py $contact_vcard_fp
+python3 sources/import_contacts.py $vcardfp
 
-rm $contact_vcard_fp
+if [[ $(grep -c . $vcardfp) -eq 0 ]]; then
+    rm sources/contact.db
+fi
 
-echo "  contact.db is up to date"
+rm $vcardfp
+
+echo "  done"
 echo
-
-cd $current_dir

@@ -3,8 +3,7 @@
 # This is the file you run to refresh the sheets
 # include argument -n or --nogit to make it not update the github
 
-current_dir=$(pwd)
-cd ~/Scripts/imessage_parsing
+cd "$(dirname "${BASH_SOURCE[0]}")"
 
 # copy over my chat.db file
 find . -name "chat.db" -delete
@@ -17,7 +16,7 @@ if [ "${#isthere}" -eq 0 ]; then
 fi
 
 # actually run the processing file
-now=$(python3 main.py --timestamp)
+now=$(python3 sources/refresh.py --timestamp)
 rm chat.*
 echo "The time now is $now"
 today=${now:0:10}
@@ -30,4 +29,3 @@ if [[ $# -eq 0 || ($1 != "--nogit" && $1 != "-n") ]]; then
     git commit -v -m "$message"
     git push
 fi
-cd $current_dir

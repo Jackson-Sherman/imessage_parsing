@@ -12,9 +12,9 @@ do {
     }
 } catch {
     fputs("""
-Error: \(error.localizedDescription).
-  Try running in the Terminal app or alter this app's permissions in
-  System Settings > Privacy & Security > Contacts
+  Error: \(error.localizedDescription).
+    Try running in the Terminal app or alter this app's permissions in
+    System Settings > Privacy & Security > Contacts
 
 """, stderr)
     exit(1)

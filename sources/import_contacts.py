@@ -58,4 +58,4 @@ if __name__ == "__main__":
     assert len(sys.argv) > 1 and sys.argv[1][-4:] == ".vcf", sys.argv
     obj = generate(sys.argv[1])
     print(f"  {len(obj)} contact{'' if len(obj) == 1 else 's'} loaded")
-    save(obj, "contact.db")
+    save(obj, "sources/contact.db")
