@@ -1,0 +1,4 @@
+*.db
+temp.*
+*.vcf
+launchd_logs/*
