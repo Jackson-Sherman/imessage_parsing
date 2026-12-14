@@ -39,16 +39,8 @@ def save(rows, fp):
     con = sqlite3.connect(fp)
     cur = con.cursor()
 
-    file = open("variables.json", 'r')
-    variables = json.load(file)
-    file.close()
-
     cur.execute("DROP TABLE IF EXISTS contact")
     cur.execute("CREATE TABLE contact(name TEXT, tel TEXT UNIQUE)")
-    cur.execute(f"""
-    INSERT INTO contact
-    VALUES("{variables["my_first_name"]}", "{variables["my_phone_number"]}")
-    """)
     cur.executemany("INSERT INTO contact VALUES(?, ?)", rows)
 
     con.commit()

@@ -9,8 +9,9 @@ con = sqlite3.connect("chat.db")
 con.row_factory = sqlite3.Row
 cur = con.cursor()
 
-with open("variables.json", 'r') as file:
-    VARIABLES = json.load(file)
+CONFIG = None
+with open("config.json", 'r') as file:
+    CONFIG = json.load(file)
 
 DAY0 = dt.date(2026, 7, 15)
 TIME_BEFORE_KRILLION = 805700000000000000
@@ -145,23 +146,42 @@ def cat_csv(krills, names, file_name="krillion_cat.csv"):
 
 def add_names(con, cur):
     assert isinstance(con, sqlite3.Connection) and isinstance(cur, sqlite3.Cursor)
+
+    my_phone_number = cur.execute(f"""
+        SELECT
+            message.destination_caller_id AS id
+        FROM
+            chat
+            JOIN chat_message_join ON chat.ROWID = chat_message_join.chat_id
+            JOIN message ON chat_message_join.message_id = message.ROWID
+        WHERE
+            chat.display_name = "{CONFIG['our_groupchat_display_name']}"
+            AND id LIKE "+%"
+        GROUP BY id
+        ORDER BY COUNT(*) DESC
+        LIMIT 1
+    """).fetchone()[0]
+
     contact_con = sqlite3.connect("sources/contact.db")
     contact_cur = contact_con.cursor()
 
     contacts = contact_cur.execute("SELECT * FROM contact c ORDER BY c.tel").fetchall()
 
+    contact_con.close()
+
+    contacts.insert(0, (CONFIG['my_first_name'], my_phone_number))
+
     cur.execute("DROP TABLE IF EXISTS contact")
     cur.execute("CREATE TABLE contact(name TEXT, tel TEXT UNIQUE)")
-    cur.executemany("INSERT INTO contact VALUES(?, ?)", contacts)
+    cur.executemany("INSERT OR IGNORE INTO contact VALUES(?, ?)", contacts)
 
     cur.execute("ALTER TABLE handle ADD COLUMN name TEXT")
-    cur.execute(f'DELETE FROM handle WHERE id="{VARIABLES["my_phone_number"]}"')
+    cur.execute(f'DELETE FROM handle WHERE id="{my_phone_number}"')
     cur.execute(f"""
-    INSERT
-        INTO handle
+    INSERT OR REPLACE INTO handle
         (ROWID, id, country, service, uncanonicalized_id, person_centric_id)
         VALUES
-        (0, "{VARIABLES["my_phone_number"]}", "US", "iMessage", NULL, NULL)
+        (0, "{my_phone_number}", "US", "iMessage", NULL, NULL)
     """)
     cur.execute("""
     UPDATE handle
@@ -169,22 +189,19 @@ def add_names(con, cur):
       FROM contact c
       WHERE handle.id = c.tel;
     """)
-
     cur.execute("""
     INSERT INTO chat_handle_join
     SELECT c.ROWID, 0
     FROM chat c
     ORDER BY c.ROWID ASC
     """)
-    
     cur.execute("DROP TABLE contact")
-    con.commit()
 
-    contact_con.close()
+    con.commit()
 
 if __name__ == "__main__":
     add_names(con, cur)
-    chat_id = get_chat_id(VARIABLES['our_groupchat_display_name'])
+    chat_id = get_chat_id(CONFIG['our_groupchat_display_name'])
     names = get_names_from_chat_id(chat_id)
 
     rows = [dict(row) for row in cur.execute(f"""
