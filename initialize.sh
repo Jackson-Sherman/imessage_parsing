@@ -17,7 +17,7 @@ echo "  Please be patient, this can take up to 10 seconds"
 
 swift sources/create_vcards.swift > $vcardfp
 
-python3 sources/import_contacts.py $vcardfp
+python3 sources/initialize.py $vcardfp
 
 if [[ $(grep -c . $vcardfp) -eq 0 ]]; then
     rm sources/contact.db
